@@ -66,7 +66,7 @@ CELERY_TASK_SOFT_TIME_LIMIT = 25 * 60  # 25 minutes soft limit
 WHISPER_MODEL_SIZE = os.getenv("WHISPER_MODEL_SIZE", "base")
 WHISPER_DEVICE = os.getenv("WHISPER_DEVICE", "cpu")
 WHISPER_COMPUTE_TYPE = os.getenv("WHISPER_COMPUTE_TYPE", "int8")
-WHISPER_LANGUAGE = os.getenv("WHISPER_LANGUAGE", "en")
+WHISPER_LANGUAGE = os.getenv("WHISPER_LANGUAGE", "auto")  # 'auto' = auto-detect, or ISO code e.g. 'en', 'hi'
 
 # ============================================================================
 # OLLAMA (LOCAL LLM)
@@ -74,7 +74,8 @@ WHISPER_LANGUAGE = os.getenv("WHISPER_LANGUAGE", "en")
 
 # Ollama server connection
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:latest")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
+OLLAMA_MAX_CONCURRENCY = int(os.getenv("OLLAMA_MAX_CONCURRENCY", 2))
 
 # Ollama generation settings
 OLLAMA_TEMPERATURE = float(os.getenv("OLLAMA_TEMPERATURE", 0.3))
@@ -87,10 +88,18 @@ OLLAMA_TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", 120))
 # FASTAPI
 # ============================================================================
 
-API_HOST = os.getenv("API_HOST", "0.0.0.0")
+API_HOST = os.getenv("API_HOST", "127.0.0.1")
 API_PORT = int(os.getenv("API_PORT", 8000))
 API_RELOAD = os.getenv("API_RELOAD", "False").lower() == "true"
 API_WORKERS = int(os.getenv("API_WORKERS", 4))
+CORS_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000").split(",")
+    if origin.strip()
+]
+ALLOW_LOCAL_SYNC_FALLBACK = os.getenv("ALLOW_LOCAL_SYNC_FALLBACK", "False").lower() == "true"
+RETAIN_AUDIO_ON_FAILURE = os.getenv("RETAIN_AUDIO_ON_FAILURE", "False").lower() == "true"
+STALE_JOB_MINUTES = int(os.getenv("STALE_JOB_MINUTES", 30))
 
 API_TITLE = "Audio Intelligence Pipeline"
 API_DESCRIPTION = """
@@ -108,11 +117,18 @@ API_VERSION = "1.0.0"
 MAX_UPLOAD_SIZE = int(os.getenv("MAX_UPLOAD_SIZE", 100 * 1024 * 1024))
 ALLOWED_AUDIO_FORMATS = {
     "audio/mpeg",      # .mp3
+    "audio/mp3",       # .mp3 (alias)
     "audio/wav",       # .wav
+    "audio/x-wav",     # .wav (alias)
+    "audio/wave",      # .wav (alias)
     "audio/ogg",       # .ogg
     "audio/flac",      # .flac
+    "audio/x-flac",    # .flac (alias)
     "audio/x-m4a",     # .m4a
+    "audio/mp4",       # .m4a
+    "audio/webm",      # .webm (MediaRecorder)
 }
+ALLOWED_AUDIO_EXTENSIONS = {".mp3", ".wav", ".ogg", ".flac", ".m4a", ".webm"}
 CHUNK_SIZE = 10 * 1024 * 1024
 
 # ============================================================================
@@ -137,6 +153,31 @@ CONFIDENCE_THRESHOLD = float(os.getenv("CONFIDENCE_THRESHOLD", 0.5))
 
 DEBUG = os.getenv("DEBUG", "False").lower() == "true"
 PRINT_CONFIG_ON_STARTUP = os.getenv("PRINT_CONFIG_ON_STARTUP", "True").lower() == "true"
+
+# ============================================================================
+# SECURITY, AUTHENTICATION & RATE LIMITING (PHASE 3)
+# ============================================================================
+
+SINGLE_USER_MODE = os.getenv("SINGLE_USER_MODE", "False").lower() == "true"
+LOCAL_DEFAULT_USER_ID = os.getenv("LOCAL_DEFAULT_USER_ID", "local-single-user")
+SESSION_SECRET_KEY = os.getenv("SESSION_SECRET_KEY", "")
+MIN_SESSION_SECRET_LENGTH = 32
+SESSION_TTL_MINUTES = int(os.getenv("SESSION_TTL_MINUTES", 480))
+COOKIE_NAME = os.getenv("COOKIE_NAME", "omia_session")
+CSRF_COOKIE_NAME = os.getenv("CSRF_COOKIE_NAME", "omia_csrf")
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "False").lower() == "true"
+
+LOGIN_MAX_ATTEMPTS = int(os.getenv("LOGIN_MAX_ATTEMPTS", 5))
+LOGIN_LOCKOUT_MINUTES = int(os.getenv("LOGIN_LOCKOUT_MINUTES", 15))
+
+RATE_LIMIT_LOGIN = int(os.getenv("RATE_LIMIT_LOGIN", 10))
+RATE_LIMIT_REGISTER = int(os.getenv("RATE_LIMIT_REGISTER", 5))
+RATE_LIMIT_UPLOAD = int(os.getenv("RATE_LIMIT_UPLOAD", 10))
+RATE_LIMIT_ASK = int(os.getenv("RATE_LIMIT_ASK", 20))
+RATE_LIMIT_WINDOW_SEC = int(os.getenv("RATE_LIMIT_WINDOW_SEC", 60))
+
+MAX_JSON_BODY_BYTES = int(os.getenv("MAX_JSON_BODY_BYTES", 1024 * 1024))
+MAX_ACTIVE_JOBS_PER_USER = int(os.getenv("MAX_ACTIVE_JOBS_PER_USER", 5))
 
 def validate_config() -> bool:
     errors = []

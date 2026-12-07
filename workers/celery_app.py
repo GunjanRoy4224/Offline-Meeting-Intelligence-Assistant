@@ -41,14 +41,46 @@ celery_app.conf.update(
     task_time_limit=CELERY_TASK_TIME_LIMIT,
     task_soft_time_limit=CELERY_TASK_SOFT_TIME_LIMIT,
     task_routes={
-        'workers.tasks.process_audio_task': {'queue': 'default'},
-        'workers.tasks.health_check': {'queue': 'default'},
+        'workers.tasks.process_audio_task': {'queue': 'celery'},
+        'workers.tasks.cleanup_old_uploads': {'queue': 'celery'},
+        'workers.tasks.health_check': {'queue': 'celery'},
+    },
+    beat_schedule={
+        'cleanup-old-uploads-daily': {
+            'task': 'workers.tasks.cleanup_old_uploads',
+            'schedule': crontab(hour=3, minute=0),
+            'kwargs': {'days': 7},
+        },
     },
     task_acks_late=True,
     worker_prefetch_multiplier=1,
     result_expires=3600,
-    task_autoretry_for=(Exception,),
-    task_max_retries=3,
+    # Bounded broker/backend connection & task publication retries so unavailable
+    # Redis fails fast (~2-3s) instead of stalling HTTP /upload for ~101s.
+    # Task execution retries (self.retry() in workers/tasks.py) remain unaffected.
+    task_publish_retry=True,
+    task_publish_retry_policy={
+        'max_retries': 1,
+        'interval_start': 0,
+        'interval_step': 0.1,
+        'interval_max': 0.2,
+    },
+    broker_connection_retry_on_startup=True,
+    broker_transport_options={
+        'max_retries': 1,
+        'interval_start': 0,
+        'interval_step': 0.1,
+        'interval_max': 0.2,
+        'socket_connect_timeout': 0.5,
+        'socket_timeout': 1.5,
+    },
+    result_backend_transport_options={
+        'retry_policy': {
+            'max_retries': 0,
+        },
+    },
+    redis_socket_connect_timeout=0.5,
+    redis_socket_timeout=1.5,
 )
 
 celery_app.autodiscover_tasks(['workers'])

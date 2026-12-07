@@ -33,6 +33,11 @@ class TaskSchema(BaseModel):
     task: str = Field(..., min_length=5, max_length=500)
     deadline: str = Field(default="TBD", max_length=100)
     confidence: float = Field(default=0.5, ge=0.0, le=1.0)
+    evidence: str = Field(default="", max_length=1000)
+    decision_maker: str = Field(default="Unknown", max_length=200)
+    timestamp_start: Optional[float] = Field(default=None)
+    timestamp_end: Optional[float] = Field(default=None)
+    status: str = Field(default="pending", max_length=40)
     
     @field_validator('assignee', 'task')
     @classmethod
