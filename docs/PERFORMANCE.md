@@ -35,8 +35,9 @@
 ## 3. Baseline vs. Upgraded Comparison
 | Dimension | Baseline (`71361a9`) | Upgraded (`feature/meeting-intelligence-upgrade`) |
 |---|---|---|
-| Automated Tests | `9` (validation only) | `23` (API, storage/WAL/FTS5, validation, intelligence, exports) |
+| Automated Tests | `9` (validation only) | `61` (API, storage/WAL/FTS5, validation, intelligence, offline UI/PDF, security) |
 | Redis-Down Upload Behavior | Returned HTTP `202`, job stuck in `queued` | Returns HTTP `503`, marks `failed`, deletes temp file |
 | Upload Validation | MIME header only | Extension + MIME + magic bytes + non-empty + SHA-256 dedup |
 | Whisper Segments & Language | Flat string, hardcoded `en` | Timestamped segments + auto-detect / multilingual |
 | Meeting Intelligence & Exports | Action items only | Summary, Minutes, Decisions, FTS5 Q&A, Review/Edit, PDF/MD/CSV/JSON |
+| Multi-User Security & Offline UI | None; external CDNs | Argon2id auth, SQLite sessions, HMAC CSRF, `owner_id` isolation, 100% local assets |

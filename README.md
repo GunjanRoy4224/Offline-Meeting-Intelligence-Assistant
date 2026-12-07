@@ -1,8 +1,36 @@
 # Offline Meeting Intelligence Assistant
 
-A local-first, privacy-focused AI meeting intelligence pipeline that converts meeting audio into timestamped transcripts, executive summaries, structured meeting minutes, evidence-backed decisions/action items, grounded Q&A (**Ask This Meeting**), and multilingual exports (**PDF, Markdown, CSV, JSON**).
+A local-first, privacy-focused AI meeting intelligence platform that converts meeting audio into timestamped transcripts, executive summaries, structured meeting minutes, evidence-backed decisions, deduplicated action items, grounded Q&A (**Ask This Meeting**), and multilingual exports (**PDF, Markdown, CSV, JSON**).
 
 All speech transcription (`Faster-Whisper`) and LLM inference (`Ollama` / `qwen3.5:4b`) run **100% locally**—no meeting audio, transcript, or prompt is sent to external cloud APIs.
+
+---
+
+## Problem Statement
+
+Teams and individuals handling sensitive meetings (engineering reviews, legal/compliance discussions, healthcare, internal planning) often avoid cloud transcription and summarization tools due to data residency, privacy, and cost constraints. Existing local scripts frequently lack multi-user isolation, reliable background queuing, structured minute/action extraction, grounded transcript search, and offline-bundled UI/PDF assets.
+
+---
+
+## Key Features
+
+- **100% Offline Web UI:** Local CSS ([app.css](app/static/css/app.css)) and SVG-mask icons ([icons.css](app/static/css/icons.css)) served by FastAPI with zero external CDN requests.
+- **Hardened Audio Upload & Recording:** Extension + MIME + magic-byte validation (`MP3`, `WAV`, `OGG`, `FLAC`, `M4A`, `WEBM`, max `100 MB`), empty-file rejection, owner-scoped SHA-256 deduplication, inline upload feedback, and native browser `MediaRecorder` capture.
+- **Multilingual Transcription & Exports:** Automatic language detection or manual selection (`en`, `hi`, `es`, `fr`, `de`) via `Faster-Whisper`, configurable output language for summaries/minutes/Q&A, and bundled `Noto Sans` + `Noto Sans Devanagari` fonts (`app/assets/fonts/`, [OFL.txt](app/assets/fonts/OFL.txt)) for Latin and Hindi/Devanagari PDF exports.
+- **Meeting Intelligence & Review:** Executive summaries, structured minutes, evidence-backed decisions, deduplicated action items, inline editing (`User-Edited` vs. `AI-Generated`), meeting search/delete, and **PDF / Markdown / CSV / JSON** downloads.
+- **Ask This Meeting (Grounded Q&A):** SQLite FTS5 per-meeting and per-owner isolated retrieval + local Ollama Q&A with timestamped citations.
+- **Multi-User Security & Single-User Mode:** Argon2id password hashing, SQLite `users` & `sessions`, session-bound HMAC CSRF protection + Origin/Referer checks, brute-force lockout, sliding-window rate limits, and an explicit `SINGLE_USER_MODE=True` toggle.
+- **Background Reliability:** Bounded Redis publish retries (`<5s` HTTP `503` when Redis is offline), fail-fast on `ValueError`/`FileNotFoundError`, startup stale-job recovery (`STALE_JOB_MINUTES=30`), and Celery Beat `cleanup_old_uploads` protecting active jobs.
+
+---
+
+## Technology Stack
+
+- **Backend API & Auth:** Python `3.11+`, FastAPI, Pydantic v2, `argon2-cffi`, `itsdangerous` / HMAC-SHA256
+- **Queue & Scheduling:** Redis (`redis:7-alpine`), Celery Worker (`--pool=solo` on Windows), Celery Beat
+- **Storage & Search:** SQLite (`WAL` mode + `FTS5` full-text index)
+- **Local AI:** `faster-whisper` (`base`, `int8` CPU) + `Ollama` (`qwen3.5:4b`)
+- **Exports & UI:** `fpdf2` (with local Noto Sans TTF fonts), vanilla HTML/JS + local CSS
 
 ---
 
@@ -24,18 +52,6 @@ flowchart LR
 
 ---
 
-## Key Features
-
-- **100% Offline Web UI:** Local CSS ([app.css](app/static/css/app.css)) and SVG-mask icons ([icons.css](app/static/css/icons.css)) served by FastAPI with system-font fallbacks and zero external CDN requests.
-- **Hardened Audio Upload & Recording:** Extension + MIME + magic-byte validation (`MP3`, `WAV`, `OGG`, `FLAC`, `M4A`, `WEBM`, max `100 MB`), empty-file rejection, owner-scoped SHA-256 deduplication, inline upload feedback, and native browser `MediaRecorder` capture.
-- **Multilingual Transcription & Exports:** Automatic language detection or manual selection (`en`, `hi`, `es`, `fr`, `de`) via `Faster-Whisper`, configurable output language for summaries/minutes/Q&A, and bundled `Noto Sans` + `Noto Sans Devanagari` fonts (`app/assets/fonts/`, [OFL.txt](app/assets/fonts/OFL.txt)) for Latin and Hindi/Devanagari PDF exports.
-- **Meeting Intelligence & Review:** Executive summaries, structured minutes, evidence-backed decisions, deduplicated action items, inline editing (`User-Edited` vs. `AI-Generated`), and **PDF / Markdown / CSV / JSON** downloads.
-- **Ask This Meeting (Grounded Q&A):** SQLite FTS5 per-meeting & per-owner isolated retrieval + local Ollama Q&A with timestamped citations.
-- **Multi-User Security & Single-User Mode:** Argon2id password hashing, SQLite `users` & `sessions`, session-bound HMAC CSRF protection + Origin/Referer checks, brute-force lockout, sliding-window rate limits, and an explicit `SINGLE_USER_MODE=True` toggle.
-- **Background Reliability:** Bounded Redis publish retries (`<5s` HTTP `503` when Redis is offline), fail-fast on `ValueError`/`FileNotFoundError`, startup stale-job recovery (`STALE_JOB_MINUTES=30`), and Celery Beat `cleanup_old_uploads` protecting active jobs.
-
----
-
 ## Screenshots
 
 | Sign In / Registration | Dashboard & Job History |
@@ -54,7 +70,7 @@ See [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) for a step-by-step walkthrough.
 
 ---
 
-## Installation & Windows Setup (6 Terminals)
+## Installation & Windows Setup
 
 Requires **Python 3.11+**, **Docker Desktop** (for Redis), and **Ollama**.
 
@@ -93,9 +109,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 ---
 
-## Testing & Verification
-
-Latest verified test run (**2026-12-08**):
+## Running Tests
 
 ```powershell
 # Run full automated pytest suite (61/61 passing)
@@ -105,7 +119,7 @@ Latest verified test run (**2026-12-08**):
 curl http://127.0.0.1:8000/health
 ```
 
-- **Pytest:** `61 passed` (`tests/test_api.py`, `tests/test_intelligence_and_exports.py`, `tests/test_phase2a_repairs.py`, `tests/test_phase2b_offline_and_pdf.py`, `tests/test_phase3_security.py`, `tests/test_storage.py`, `tests/test_validation.py`).
+- **Pytest:** `61 passed` across all 7 test files (`tests/test_api.py`, `tests/test_intelligence_and_exports.py`, `tests/test_phase2a_repairs.py`, `tests/test_phase2b_offline_and_pdf.py`, `tests/test_phase3_security.py`, `tests/test_storage.py`, `tests/test_validation.py`).
 - **Live Integration:** Verified end-to-end against Docker Redis (`audio_pipeline_redis`), Celery Worker (`--pool=solo`), Celery Beat, FastAPI, Faster-Whisper, Ollama (`qwen3.5:4b`), and headless Chrome (`EXTERNAL_REQUESTS: []`).
 
 ---
@@ -117,7 +131,7 @@ curl http://127.0.0.1:8000/health
 
 ---
 
-## Limitations
+## Known Limitations
 
 - **Compute & Speed:** CPU Whisper (`base`) and local LLM inference (`qwen3.5:4b`) depend on local CPU/RAM/GPU resources.
 - **PDF Font Coverage:** Bundled Noto Sans fonts cover Latin and Devanagari/Hindi scripts; Arabic, CJK, Cyrillic, and emoji glyphs are not bundled.
@@ -126,11 +140,12 @@ curl http://127.0.0.1:8000/health
 
 ---
 
-## Documentation & Audit Reports
+## Documentation
 
-- [Final Release Audit](docs/FINAL_RELEASE_AUDIT.md)
-- [Release Checklist](docs/RELEASE_CHECKLIST.md)
-- [Security Architecture](docs/SECURITY.md)
-- [Offline Operation Guide](docs/OFFLINE_OPERATION.md)
+- [Final Report](docs/FINAL_REPORT.md)
 - [Demo Guide](docs/DEMO_GUIDE.md)
-- [Phase 1](docs/PHASE_1_REPAIR_REPORT.md) | [Phase 2A](docs/PHASE_2A_REPAIR_REPORT.md) | [Phase 2B](docs/PHASE_2B_REPAIR_REPORT.md) | [Phase 3](docs/PHASE_3_SECURITY_REPORT.md) | [Phase 3.1](docs/PHASE_3_1_HARDENING_REPORT.md)
+- [Offline Operation Guide](docs/OFFLINE_OPERATION.md)
+- [Security Architecture](docs/SECURITY.md)
+- [Release Checklist](docs/RELEASE_CHECKLIST.md)
+- [Performance Benchmarks](docs/PERFORMANCE.md)
+- [Testing & Verification](docs/TESTING.md)

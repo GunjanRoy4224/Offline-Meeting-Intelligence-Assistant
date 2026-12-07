@@ -3,7 +3,7 @@
 | Check | Status | Evidence / Notes |
 | --- | --- | --- |
 | Original repo untouched (`D:\proj\DS Projects\Offline-Meeting-Intelligence-Assistant`) | **PASS** | All work confined to `D:\proj\DS Projects\Offline-Meeting-Intelligence-Assistant-upgrade` |
-| Final release audit completed | **PASS** | `docs/FINAL_RELEASE_AUDIT.md` |
+| Final release audit completed | **PASS** | `docs/FINAL_REPORT.md` |
 | Session-bound CSRF token hardening | **PASS** | HMAC-bound `csrf:{session_id}:{nonce}` in `app/auth.py` + test in `tests/test_phase3_security.py` |
 | Offline UI & local assets (`app.css`, `icons.css`, no CDNs) | **PASS** | `EXTERNAL_REQUESTS: []` in headless Chrome + `test_index_html_has_no_external_urls` |
 | Multilingual Unicode PDF export (English + Hindi/Devanagari) | **PASS** | Bundled `NotoSans` + `NotoSansDevanagari` + `OFL.txt`; `test_phase2b_offline_and_pdf.py` |
