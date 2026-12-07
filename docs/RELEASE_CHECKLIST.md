@@ -1,4 +1,4 @@
-# Release Checklist — Offline Meeting Intelligence Assistant (`feature/meeting-intelligence-upgrade`)
+# Release Checklist — Offline Meeting Intelligence Assistant (`main`)
 
 | Check | Status | Evidence / Notes |
 | --- | --- | --- |

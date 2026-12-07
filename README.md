@@ -2,7 +2,7 @@
 
 A local-first, privacy-focused AI meeting intelligence platform that converts meeting audio into timestamped transcripts, executive summaries, structured meeting minutes, evidence-backed decisions, deduplicated action items, grounded Q&A (**Ask This Meeting**), and multilingual exports (**PDF, Markdown, CSV, JSON**).
 
-All speech transcription (`Faster-Whisper`) and LLM inference (`Ollama` / `qwen3.5:4b`) run **100% locally**—no meeting audio, transcript, or prompt is sent to external cloud APIs.
+With the default local configuration (`OLLAMA_HOST=http://localhost:11434`), all speech transcription (`Faster-Whisper`) and LLM inference (`Ollama` / `qwen3.5:4b`) run **locally** on your machine without sending meeting audio, transcripts, or prompts to external cloud APIs. Configuring a different `OLLAMA_HOST` endpoint changes that privacy boundary.
 
 ---
 

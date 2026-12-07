@@ -1,6 +1,6 @@
 # Security Architecture & Controls (`docs/SECURITY.md`)
 
-This document describes the implemented security controls for **Offline Meeting Intelligence Assistant** (`feature/meeting-intelligence-upgrade`). It does not constitute a formal third-party security certification.
+This document describes the implemented security controls for **Offline Meeting Intelligence Assistant** (`main`). It does not constitute a formal third-party security certification.
 
 ---
 
