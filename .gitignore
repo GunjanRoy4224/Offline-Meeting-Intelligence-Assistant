@@ -7,18 +7,22 @@ __pycache__/
 
 # Database
 *.db
+*.db-wal
+*.db-shm
 *.sqlite3
 
 # Data & Uploads (Crucial - keeps repo size small)
 data/sample_meetings/
 uploads/
+logs/
 
 # Environment Variables
 .env
 
 # Celery/Redis logs or metadata
-celerybeat-schedule
+celerybeat-schedule*
 *.log
+.pytest_cache/
 
 # IDE files
 .vscode/

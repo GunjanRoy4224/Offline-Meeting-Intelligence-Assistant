@@ -3,200 +3,247 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Offline Meeting Intelligence Assistant Dashboard</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;700&display=swap');
-        
-        body { 
-            background-color: #0f172a; 
-            color: #f8fafc; 
-            font-family: 'Inter', sans-serif;
-            background-image: 
-                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
-                radial-gradient(at 50% 0%, hsla(225,39%,30%,0.2) 0, transparent 50%), 
-                radial-gradient(at 100% 0%, hsla(339,49%,30%,0.2) 0, transparent 50%);
-            background-attachment: fixed;
-        }
-        
-        h1, h2, h3 { font-family: 'Outfit', sans-serif; }
-        
-        .glass-panel {
-            background: rgba(30, 41, 59, 0.4);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
-        }
-        
-        .progress-bar { 
-            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1); 
-        }
-        
-        .animate-float {
-            animation: float 6s ease-in-out infinite;
-        }
-        
-        @keyframes float {
-            0% { transform: translateY(0px); }
-            50% { transform: translateY(-10px); }
-            100% { transform: translateY(0px); }
-        }
-        
-        /* Custom scrollbar */
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); border-radius: 4px; }
-        ::-webkit-scrollbar-thumb { background: rgba(71, 85, 105, 0.8); border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 1); }
-    </style>
+    <title>Offline Meeting Intelligence Assistant</title>
+    <link rel="stylesheet" href="/static/css/app.css">
+    <link rel="stylesheet" href="/static/css/icons.css">
 </head>
 <body class="min-h-screen p-4 md:p-8">
-    <div class="max-w-6xl mx-auto space-y-8">
-        
-        <header class="flex justify-between items-end mb-10 pt-4">
+    <div class="max-w-6xl mx-auto space-y-6">
+
+        <header class="flex flex-col md:flex-row justify-between md:items-end gap-4 pt-2">
             <div>
-                <h1 class="text-4xl md:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-400 to-emerald-400 tracking-tight">Offline Meeting Intelligence Assistant</h1>
+                <h1 class="text-3xl md:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-400 to-emerald-400 tracking-tight">
+                    Offline Meeting Intelligence Assistant
+                </h1>
+                <p class="text-sm text-slate-400 mt-1">100% Local Audio Transcription, Summarization, Action Items, Grounded Q&amp;A &amp; Exports</p>
             </div>
-            <div class="hidden md:block">
-                <div class="flex items-center space-x-2 text-sm text-slate-400 bg-slate-800/50 px-4 py-2 rounded-full border border-slate-700">
+            <div class="flex items-center gap-3 self-start">
+                <div class="flex items-center space-x-2 text-xs text-slate-300 bg-slate-800/60 px-4 py-2 rounded-full border border-slate-700">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span>System Online</span>
+                    <span>Local-First Privacy Mode</span>
+                </div>
+                <div id="auth-user-bar" class="hidden flex items-center gap-2 text-xs text-slate-200 bg-slate-800/60 px-3 py-1.5 rounded-full border border-slate-700">
+                    <span id="auth-username-label" class="font-semibold text-blue-300"></span>
+                    <button id="logout-btn" onclick="handleLogout()" class="hidden px-2 py-0.5 bg-rose-700 rounded text-xs font-semibold text-white">Logout</button>
                 </div>
             </div>
         </header>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <!-- Upload Panel -->
-            <div class="glass-panel p-8 rounded-3xl transition-transform hover:-translate-y-1 duration-300">
-                <h2 class="text-2xl font-semibold mb-6 flex items-center text-blue-100">
-                    <div class="p-2 bg-blue-500/20 rounded-lg mr-4">
-                        <i class="fas fa-cloud-upload-alt text-blue-400"></i>
-                    </div>
-                    Upload Audio
-                </h2>
-                <div id="drop-zone" class="border-2 border-dashed border-slate-600 rounded-2xl p-10 text-center hover:border-blue-400 hover:bg-slate-800/60 transition-all duration-300 cursor-pointer group relative overflow-hidden">
-                    <div class="absolute inset-0 bg-blue-400/5 translate-y-full group-hover:translate-y-0 transition-transform duration-500 rounded-2xl"></div>
-                    <i class="fas fa-file-audio text-5xl text-slate-500 mb-4 group-hover:text-blue-400 transition-colors animate-float"></i>
-                    <p class="text-lg font-medium text-slate-200">Drag & drop your meeting file here</p>
-                    <p class="text-sm text-slate-400 mt-2">Supports MP3, WAV, OGG, FLAC, M4A</p>
-                    <input type="file" id="file-input" class="hidden" accept="audio/*">
+        <!-- Authentication Panel (Multi-User Mode) -->
+        <section id="auth-panel" class="hidden glass-panel p-6 rounded-3xl">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-slate-900/70 p-5 rounded-2xl border border-slate-700 space-y-3">
+                    <h2 class="text-xl font-semibold text-blue-100">Sign In</h2>
+                    <input id="login-username" type="text" placeholder="Username" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100">
+                    <input id="login-password" type="password" placeholder="Password" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100">
+                    <button onclick="handleLogin()" class="w-full px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-semibold text-white">Sign In</button>
+                </div>
+                <div class="bg-slate-900/70 p-5 rounded-2xl border border-slate-700 space-y-3">
+                    <h2 class="text-xl font-semibold text-emerald-100">Create Account</h2>
+                    <input id="reg-username" type="text" placeholder="Username (3-32 chars)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100">
+                    <input id="reg-email" type="email" placeholder="Email" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100">
+                    <input id="reg-password" type="password" placeholder="Password (8+ chars, letter + number)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100">
+                    <button onclick="handleRegister()" class="w-full px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-sm font-semibold text-white">Register</button>
                 </div>
             </div>
+            <p id="auth-error" class="hidden mt-4 text-sm text-rose-400 text-center"></p>
+        </section>
 
-            <!-- Live Recording Panel -->
-            <div class="glass-panel p-8 rounded-3xl transition-transform hover:-translate-y-1 duration-300 flex flex-col justify-between">
+        <div id="workspace-panel" class="space-y-6 hidden">
+        <!-- Language Settings Bar -->
+        <div class="glass-panel p-4 rounded-2xl flex flex-wrap gap-4 items-center justify-between">
+            <div class="flex flex-wrap gap-4 items-center">
+                <label class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    Transcription Language:
+                    <select id="input-lang" class="ml-2 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-100">
+                        <option value="auto" selected>Auto-detect</option>
+                        <option value="en">English (en)</option>
+                        <option value="hi">Hindi (hi)</option>
+                        <option value="es">Spanish (es)</option>
+                        <option value="fr">French (fr)</option>
+                        <option value="de">German (de)</option>
+                    </select>
+                </label>
+                <label class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    Summary / Minutes Language:
+                    <select id="output-lang" class="ml-2 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-100">
+                        <option value="" selected>Same as Transcript</option>
+                        <option value="English">English</option>
+                        <option value="Hindi">Hindi</option>
+                        <option value="Spanish">Spanish</option>
+                        <option value="French">French</option>
+                        <option value="German">German</option>
+                    </select>
+                </label>
+            </div>
+            <span class="text-xs text-slate-400">Powered locally by Faster-Whisper &amp; Ollama</span>
+        </div>
+
+        <!-- Upload & Live Recording -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="glass-panel p-6 rounded-3xl">
+                <h2 class="text-xl font-semibold mb-4 flex items-center text-blue-100">
+                    <span class="p-2 bg-blue-500/20 rounded-lg mr-3"><i class="fas fa-cloud-upload-alt text-blue-400"></i></span>
+                    Upload Audio
+                </h2>
+                <div id="drop-zone" class="border-2 border-dashed border-slate-600 rounded-2xl p-8 text-center hover:border-blue-400 hover:bg-slate-800/60 transition-all cursor-pointer">
+                    <i class="fas fa-file-audio text-4xl text-slate-400 mb-3"></i>
+                    <p class="text-base font-medium text-slate-200">Drag &amp; drop meeting audio or click to browse</p>
+                    <p class="text-xs text-slate-400 mt-1">Supports MP3, WAV, OGG, FLAC, M4A, WEBM (max 100 MB)</p>
+                    <input type="file" id="file-input" class="hidden" accept=".mp3,.wav,.ogg,.flac,.m4a,.webm,audio/*" aria-label="Upload audio file">
+                </div>
+                <div id="upload-feedback" class="hidden mt-4 p-3 rounded-xl text-sm border" role="status"></div>
+            </div>
+
+            <div class="glass-panel p-6 rounded-3xl flex flex-col justify-between">
                 <div>
-                    <h2 class="text-2xl font-semibold mb-6 flex items-center text-emerald-100">
-                        <div class="p-2 bg-emerald-500/20 rounded-lg mr-4">
-                            <i class="fas fa-microphone-alt text-emerald-400"></i>
-                        </div>
+                    <h2 class="text-xl font-semibold mb-3 flex items-center text-emerald-100">
+                        <span class="p-2 bg-emerald-500/20 rounded-lg mr-3"><i class="fas fa-microphone-alt text-emerald-400"></i></span>
                         Live Recording
                     </h2>
-                    <p class="text-slate-400 mb-8 leading-relaxed">Record directly from your browser. Audio will be captured, segmented, and processed automatically through the pipeline.</p>
+                    <p class="text-sm text-slate-400 mb-6">Record directly from your microphone. Audio is captured in your browser's native MediaRecorder format and processed locally.</p>
                 </div>
-                <div class="text-center pb-4">
-                    <button id="record-btn" class="relative group bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold py-4 px-8 rounded-full shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_30px_rgba(16,185,129,0.5)] transition-all duration-300 transform hover:scale-105 flex items-center justify-center w-full max-w-xs mx-auto overflow-hidden">
-                        <div class="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out"></div>
-                        <i class="fas fa-circle text-red-500 mr-3 animate-pulse hidden z-10" id="record-indicator"></i>
-                        <span id="record-text" class="z-10 text-lg tracking-wide">Start Meeting</span>
+                <div class="text-center pb-2">
+                    <button id="record-btn" class="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold py-3.5 px-8 rounded-full transition-all flex items-center justify-center w-full max-w-xs mx-auto">
+                        <i class="fas fa-circle text-red-500 mr-3 animate-pulse hidden" id="record-indicator"></i>
+                        <span id="record-text">Start Meeting</span>
                     </button>
-                    <p id="record-timer" class="text-emerald-400 font-mono text-2xl mt-6 hidden font-bold tracking-widest drop-shadow-md">00:00</p>
+                    <p id="record-timer" class="text-emerald-400 font-mono text-xl mt-4 hidden font-bold">00:00</p>
                 </div>
             </div>
         </div>
 
-        <!-- Dashboard -->
-        <div class="glass-panel p-8 rounded-3xl">
-            <h2 class="text-2xl font-semibold mb-6 flex items-center text-purple-100">
-                <div class="p-2 bg-purple-500/20 rounded-lg mr-4">
-                    <i class="fas fa-tasks text-purple-400"></i>
+        <!-- Meeting History -->
+        <div class="glass-panel p-6 rounded-3xl">
+            <div class="flex flex-col md:flex-row justify-between items-start gap-4 mb-4">
+                <h2 class="text-xl font-semibold flex items-center text-purple-100">
+                    <span class="p-2 bg-purple-500/20 rounded-lg mr-3"><i class="fas fa-tasks text-purple-400"></i></span>
+                    Meeting History &amp; Pipeline Jobs
+                </h2>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input id="job-search-input" type="text" placeholder="Filter by filename or status..." oninput="renderJobsTable()" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-100" aria-label="Filter meetings">
+                    <button onclick="fetchJobs()" class="px-3 py-1.5 bg-slate-800 border border-slate-700 hover:border-blue-400 rounded-lg text-xs font-semibold text-slate-200">Refresh</button>
                 </div>
-                Active Pipeline Jobs
-            </h2>
+            </div>
             <div class="overflow-x-auto rounded-xl border border-slate-700/50">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="text-slate-400 bg-slate-800/80 text-sm tracking-wider uppercase">
-                            <th class="py-4 font-medium pl-6 rounded-tl-xl">Job Origin</th>
-                            <th class="py-4 font-medium">Timestamp</th>
-                            <th class="py-4 font-medium">Status</th>
-                            <th class="py-4 font-medium rounded-tr-xl">Progress Pipeline</th>
+                        <tr class="text-slate-400 bg-slate-800/80 text-xs uppercase tracking-wider">
+                            <th class="py-3.5 pl-5">Meeting File</th>
+                            <th class="py-3.5">Language</th>
+                            <th class="py-3.5">Timestamp</th>
+                            <th class="py-3.5">Status</th>
+                            <th class="py-3.5">Pipeline Progress</th>
+                            <th class="py-3.5 pr-5">Actions</th>
                         </tr>
                     </thead>
-                    <tbody id="jobs-table-body" class="divide-y divide-slate-700/50 bg-slate-900/30">
-                        <!-- Dynamic Rows -->
-                    </tbody>
+                    <tbody id="jobs-table-body" class="divide-y divide-slate-700/50 bg-slate-900/30"></tbody>
                 </table>
             </div>
         </div>
     </div>
 
-    <!-- Job Details Modal -->
-    <div id="job-modal" class="fixed inset-0 bg-slate-900/90 backdrop-blur-md flex items-center justify-center hidden z-50 p-4 transition-opacity duration-300">
-        <div class="glass-panel p-0 rounded-3xl w-full max-w-5xl max-h-[90vh] overflow-hidden relative flex flex-col shadow-2xl border border-slate-600/50">
-            <div class="p-6 border-b border-slate-700 flex justify-between items-center bg-slate-800/50">
-                <h2 id="modal-filename" class="text-2xl font-bold text-white truncate pr-8">Job Details</h2>
-                <button onclick="closeModal()" class="text-slate-400 hover:text-white bg-slate-700/50 hover:bg-slate-600 p-2 rounded-full transition-colors">
-                    <i class="fas fa-times text-xl w-6 h-6 flex items-center justify-center"></i>
+    <!-- Meeting Details Modal -->
+    <div id="job-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md flex items-center justify-center hidden z-50 p-4">
+        <div class="glass-panel rounded-3xl w-full max-w-6xl max-h-[92vh] overflow-hidden flex flex-col border border-slate-600/50">
+            <div class="p-5 border-b border-slate-700 flex justify-between items-center bg-slate-800/60">
+                <div>
+                    <h2 id="modal-filename" class="text-xl font-bold text-white truncate">Meeting Details</h2>
+                    <p id="modal-meta" class="text-xs text-slate-400 mt-0.5"></p>
+                </div>
+                <button onclick="closeModal()" aria-label="Close modal" class="text-slate-400 hover:text-white bg-slate-700/60 p-2 rounded-full">
+                    <i class="fas fa-times w-5 h-5 flex items-center justify-center"></i>
                 </button>
             </div>
-            
-            <div id="modal-content" class="p-8 overflow-y-auto space-y-6 flex-grow">
-                <!-- Content will be injected here -->
+            <div id="modal-tabs" class="hidden px-5 pt-3 pb-2 border-b border-slate-700/70 bg-slate-900/50 flex flex-wrap gap-2">
+                <button class="tab-btn active px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700" onclick="switchTab('summary')">Summary &amp; Minutes</button>
+                <button class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700" onclick="switchTab('actions')">Decisions &amp; Action Items</button>
+                <button class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700" onclick="switchTab('transcript')">Transcript</button>
+                <button class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700" onclick="switchTab('ask')">Ask This Meeting</button>
+                <button class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700" onclick="switchTab('export')">Export</button>
             </div>
+            <div id="modal-content" class="p-6 overflow-y-auto flex-grow space-y-5"></div>
         </div>
     </div>
 
     <script>
         const API_BASE = window.location.origin;
-        let mediaRecorder;
-        let audioChunks = [];
-        let isRecording = false;
-        let recordTimer;
-        let recordSeconds = 0;
+        let mediaRecorder, audioChunks = [], isRecording = false, recordTimer, recordSeconds = 0;
         let pollingIntervals = {};
+        let currentJobData = null;
 
-        // Dropzone Logic
+        function escapeHtml(value) {
+            const div = document.createElement('div');
+            div.textContent = value == null ? '' : String(value);
+            return div.innerHTML;
+        }
+
         const dropZone = document.getElementById('drop-zone');
         const fileInput = document.getElementById('file-input');
-
         dropZone.addEventListener('click', () => fileInput.click());
-        dropZone.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            dropZone.classList.add('border-blue-400', 'bg-slate-800/80');
-        });
-        dropZone.addEventListener('dragleave', () => {
-            dropZone.classList.remove('border-blue-400', 'bg-slate-800/80');
-        });
-        dropZone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            dropZone.classList.remove('border-blue-400', 'bg-slate-800/80');
+        dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('border-blue-400'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-blue-400'));
+        dropZone.addEventListener('drop', e => {
+            e.preventDefault(); dropZone.classList.remove('border-blue-400');
             if (e.dataTransfer.files.length) uploadFile(e.dataTransfer.files[0]);
         });
-        fileInput.addEventListener('change', () => {
-            if (fileInput.files.length) uploadFile(fileInput.files[0]);
-        });
+        fileInput.addEventListener('change', () => { if (fileInput.files.length) uploadFile(fileInput.files[0]); });
+
+        function getCsrfToken() {
+            const match = document.cookie.match(/(?:^|;\s*)omia_csrf=([^;]+)/);
+            return match ? decodeURIComponent(match[1]) : '';
+        }
+
+        let cachedJobs = [];
+
+        function setUploadFeedback(message, kind = 'info') {
+            const box = document.getElementById('upload-feedback');
+            if (!box) return;
+            box.className = 'mt-4 p-3 rounded-xl text-sm border';
+            if (kind === 'error') {
+                box.classList.add('bg-rose-900/30', 'border-rose-500/40', 'text-rose-200');
+            } else if (kind === 'success') {
+                box.classList.add('bg-emerald-900/30', 'border-emerald-500/40', 'text-emerald-200');
+            } else {
+                box.classList.add('bg-blue-900/30', 'border-blue-500/40', 'text-blue-200');
+            }
+            box.textContent = message;
+        }
 
         async function uploadFile(file) {
+            setUploadFeedback(`Uploading ${file.name}...`, 'info');
             const formData = new FormData();
             formData.append("file", file);
+            const inLang = document.getElementById('input-lang').value;
+            const outLang = document.getElementById('output-lang').value;
+            if (inLang) formData.append("language", inLang);
+            if (outLang) formData.append("output_language", outLang);
+
             try {
-                const res = await fetch(`${API_BASE}/upload`, { method: "POST", body: formData });
+                const res = await fetch(`${API_BASE}/upload`, {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: { "X-CSRF-Token": getCsrfToken() },
+                    body: formData
+                });
+                if (res.status === 401) { handleUnauthorized(); return; }
+                const data = await res.json().catch(() => ({}));
                 if (res.ok) {
-                    const data = await res.json();
+                    const msg = data.duplicate_of
+                        ? `Duplicate audio matched existing job (${data.filename}).`
+                        : `${data.filename} queued for local processing.`;
+                    setUploadFeedback(msg, 'success');
                     startPolling(data.job_id);
                     fetchJobs();
                 } else {
-                    alert("Upload failed.");
+                    setUploadFeedback(`Upload failed (${res.status}): ${data.detail || 'Unknown error'}`, 'error');
+                    fetchJobs();
                 }
             } catch (err) {
-                console.error(err);
-                alert("Upload error.");
+                setUploadFeedback("Upload error: could not reach backend API.", 'error');
             }
         }
 
-        // Live Recording Logic
         const recordBtn = document.getElementById('record-btn');
         const recordText = document.getElementById('record-text');
         const recordIndicator = document.getElementById('record-indicator');
@@ -207,115 +254,112 @@
                 try {
                     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
                     mediaRecorder = new MediaRecorder(stream);
-                    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                    audioChunks = [];
+                    mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
                     mediaRecorder.onstop = () => {
-                        const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
-                        const file = new File([audioBlob], `browser_recording_${Date.now()}.wav`, { type: 'audio/wav' });
+                        const actualMime = (mediaRecorder.mimeType || 'audio/webm').split(';')[0];
+                        const ext = actualMime.includes('ogg') ? 'ogg' : (actualMime.includes('mp4') ? 'm4a' : 'webm');
+                        const blob = new Blob(audioChunks, { type: actualMime });
+                        const file = new File([blob], `browser_recording_${Date.now()}.${ext}`, { type: actualMime });
                         uploadFile(file);
                         audioChunks = [];
                     };
                     mediaRecorder.start();
                     isRecording = true;
-                    recordText.innerText = "Stop Meeting";
-                    
-                    // Style updates for recording state
-                    recordBtn.classList.replace('from-emerald-500', 'from-rose-500');
-                    recordBtn.classList.replace('to-teal-500', 'to-red-600');
-                    recordBtn.classList.replace('hover:from-emerald-400', 'hover:from-rose-400');
-                    recordBtn.classList.replace('hover:to-teal-400', 'hover:to-red-500');
-                    recordBtn.classList.replace('shadow-[0_0_20px_rgba(16,185,129,0.3)]', 'shadow-[0_0_20px_rgba(225,29,72,0.4)]');
-                    
+                    recordText.textContent = "Stop Meeting";
                     recordIndicator.classList.remove('hidden');
                     recordTimerEl.classList.remove('hidden');
                     recordSeconds = 0;
-                    
                     recordTimer = setInterval(() => {
                         recordSeconds++;
-                        const m = String(Math.floor(recordSeconds / 60)).padStart(2, '0');
-                        const s = String(recordSeconds % 60).padStart(2, '0');
-                        recordTimerEl.innerText = `${m}:${s}`;
+                        recordTimerEl.textContent = `${String(Math.floor(recordSeconds/60)).padStart(2,'0')}:${String(recordSeconds%60).padStart(2,'0')}`;
                     }, 1000);
                 } catch (err) {
-                    alert("Microphone access denied or not available.");
+                    alert("Microphone access denied or unavailable.");
                 }
             } else {
                 mediaRecorder.stop();
-                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+                mediaRecorder.stream.getTracks().forEach(t => t.stop());
                 isRecording = false;
-                recordText.innerText = "Start Meeting";
-                
-                // Revert styles
-                recordBtn.classList.replace('from-rose-500', 'from-emerald-500');
-                recordBtn.classList.replace('to-red-600', 'to-teal-500');
-                recordBtn.classList.replace('hover:from-rose-400', 'hover:from-emerald-400');
-                recordBtn.classList.replace('hover:to-red-500', 'hover:to-teal-400');
-                recordBtn.classList.replace('shadow-[0_0_20px_rgba(225,29,72,0.4)]', 'shadow-[0_0_20px_rgba(16,185,129,0.3)]');
-                
+                recordText.textContent = "Start Meeting";
                 recordIndicator.classList.add('hidden');
                 clearInterval(recordTimer);
                 recordTimerEl.classList.add('hidden');
             }
         });
 
-        // Dashboard Logic
         async function fetchJobs() {
             try {
-                const res = await fetch(`${API_BASE}/jobs?limit=10`);
-                const jobs = await res.json();
-                const tbody = document.getElementById('jobs-table-body');
-                tbody.innerHTML = '';
-                
-                jobs.forEach(job => {
-                    const row = document.createElement('tr');
-                    row.className = 'hover:bg-slate-700/40 cursor-pointer transition-colors duration-200 group';
-                    row.onclick = () => openModal(job.job_id);
-                    
-                    const statusConfig = {
-                        'queued': { color: 'text-slate-400', bg: 'bg-slate-800', icon: 'fa-clock' },
-                        'processing': { color: 'text-blue-400', bg: 'bg-blue-900/50', icon: 'fa-cog fa-spin' },
-                        'completed': { color: 'text-emerald-400', bg: 'bg-emerald-900/50', icon: 'fa-check-circle' },
-                        'failed': { color: 'text-rose-400', bg: 'bg-rose-900/50', icon: 'fa-exclamation-circle' }
-                    };
-                    
-                    const sc = statusConfig[job.status] || statusConfig['queued'];
-                    
-                    let progressHtml = `<span class="text-sm text-slate-500 font-medium">Not active</span>`;
-                    if (job.status === 'processing') {
-                        if (!pollingIntervals[job.job_id]) startPolling(job.job_id);
-                        progressHtml = `
-                            <div class="w-full bg-slate-800 rounded-full h-3 mt-1 overflow-hidden border border-slate-700">
-                                <div id="pb-${job.job_id}" class="progress-bar bg-gradient-to-r from-blue-500 to-indigo-500 h-full rounded-full relative" style="width: 5%">
-                                    <div class="absolute inset-0 bg-white/20 animate-pulse"></div>
-                                </div>
-                            </div>
-                            <div id="pt-${job.job_id}" class="text-xs text-blue-300 mt-1.5 uppercase tracking-widest font-semibold flex items-center">
-                                <span class="w-1.5 h-1.5 rounded-full bg-blue-400 mr-2 animate-ping"></span> Initializing...
-                            </div>
-                        `;
-                    } else if (job.status === 'completed') {
-                        progressHtml = `<div class="w-full bg-emerald-900/30 rounded-full h-3 mt-1 overflow-hidden border border-emerald-900/50">
-                                <div class="bg-emerald-500 h-full rounded-full" style="width: 100%"></div>
-                            </div>
-                            <div class="text-xs text-emerald-400 mt-1.5 uppercase tracking-widest font-semibold">100% Finalized</div>`;
-                    }
+                const res = await fetch(`${API_BASE}/jobs?limit=50`, { credentials: 'same-origin' });
+                if (res.status === 401) { handleUnauthorized(); return; }
+                cachedJobs = await res.json();
+                renderJobsTable();
+            } catch (err) { console.error("Error fetching jobs", err); }
+        }
 
-                    row.innerHTML = `
-                        <td class="py-5 pl-6 font-medium text-slate-200 group-hover:text-white flex items-center">
-                            <i class="fas fa-file-audio text-slate-500 mr-3 text-lg group-hover:text-blue-400 transition-colors"></i>
-                            <span class="truncate max-w-[200px] block" title="${job.filename}">${job.filename}</span>
-                        </td>
-                        <td class="py-5 text-slate-400 text-sm font-medium whitespace-nowrap">${new Date(job.created_at).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}</td>
-                        <td class="py-5">
-                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${sc.color} ${sc.bg} border border-current/20">
-                                <i class="fas ${sc.icon} mr-1.5"></i> ${job.status}
-                            </span>
-                        </td>
-                        <td class="py-5 pr-6 w-1/3 min-w-[200px]">${progressHtml}</td>
-                    `;
-                    tbody.appendChild(row);
-                });
-            } catch (err) {
-                console.error("Error fetching jobs", err);
+        function renderJobsTable() {
+            const tbody = document.getElementById('jobs-table-body');
+            const q = (document.getElementById('job-search-input')?.value || '').trim().toLowerCase();
+            const jobs = cachedJobs.filter(j => {
+                if (!q) return true;
+                return (j.filename || '').toLowerCase().includes(q)
+                    || (j.status || '').toLowerCase().includes(q)
+                    || (j.meeting_id || '').toLowerCase().includes(q);
+            });
+            tbody.innerHTML = '';
+            if (!jobs.length) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-sm text-slate-400">No meetings found. Upload an audio file or start a live recording above.</td></tr>`;
+                return;
+            }
+            jobs.forEach(job => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-slate-700/40 cursor-pointer transition-colors';
+                row.onclick = () => openModal(job.job_id);
+                const statusConfig = {
+                    'queued': { color: 'text-slate-400', bg: 'bg-slate-800', icon: 'fa-clock' },
+                    'processing': { color: 'text-blue-400', bg: 'bg-blue-900/50', icon: 'fa-cog fa-spin' },
+                    'retrying': { color: 'text-amber-400', bg: 'bg-amber-900/50', icon: 'fa-sync fa-spin' },
+                    'completed': { color: 'text-emerald-400', bg: 'bg-emerald-900/50', icon: 'fa-check-circle' },
+                    'failed': { color: 'text-rose-400', bg: 'bg-rose-900/50', icon: 'fa-exclamation-circle' }
+                };
+                const sc = statusConfig[job.status] || statusConfig['queued'];
+                const safeName = escapeHtml(job.filename);
+                const safeLang = escapeHtml(job.language || 'auto');
+                const safeStatus = escapeHtml(job.status);
+                const safeProg = escapeHtml(job.progress || job.status);
+
+                let progHtml = `<span class="text-xs text-slate-500">Queued</span>`;
+                if (job.status === 'processing' || job.status === 'retrying') {
+                    if (!pollingIntervals[job.job_id]) startPolling(job.job_id);
+                    progHtml = `<div class="text-xs text-blue-300 uppercase font-semibold" id="pt-${escapeHtml(job.job_id)}">${safeProg}</div>`;
+                } else if (job.status === 'completed') {
+                    progHtml = `<span class="text-xs text-emerald-400 font-semibold uppercase">100% Completed</span>`;
+                } else if (job.status === 'failed') {
+                    progHtml = `<span class="text-xs text-rose-400 font-semibold uppercase">Failed</span>`;
+                }
+
+                row.innerHTML = `
+                    <td class="py-3.5 pl-5 font-medium text-slate-200">${safeName}</td>
+                    <td class="py-3.5 text-xs text-slate-300 uppercase">${safeLang}</td>
+                    <td class="py-3.5 text-xs text-slate-400">${new Date(job.created_at).toLocaleString()}</td>
+                    <td class="py-3.5"><span class="px-2.5 py-1 rounded-full text-xs font-bold uppercase ${sc.color} ${sc.bg}"><i class="fas ${sc.icon} mr-1"></i>${safeStatus}</span></td>
+                    <td class="py-3.5">${progHtml}</td>
+                    <td class="py-3.5 pr-5"><button onclick="event.stopPropagation(); deleteMeeting('${escapeHtml(job.job_id)}')" aria-label="Delete meeting" class="px-2.5 py-1 bg-rose-900/30 border border-rose-500/40 rounded text-xs text-rose-200 hover:bg-rose-700">Delete</button></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        async function deleteMeeting(jobId) {
+            const res = await fetch(`${API_BASE}/meetings/${encodeURIComponent(jobId)}`, {
+                method: 'DELETE',
+                credentials: 'same-origin',
+                headers: { 'X-CSRF-Token': getCsrfToken() }
+            });
+            if (res.status === 401) { handleUnauthorized(); return; }
+            if (res.ok) {
+                if (currentJobData && currentJobData.job_id === jobId) closeModal();
+                fetchJobs();
             }
         }
 
@@ -323,104 +367,318 @@
             if (pollingIntervals[job_id]) return;
             pollingIntervals[job_id] = setInterval(async () => {
                 try {
-                    const res = await fetch(`${API_BASE}/status/${job_id}`);
+                    const res = await fetch(`${API_BASE}/status/${job_id}`, { credentials: 'same-origin' });
                     const data = await res.json();
-                    
-                    if (data.status === 'processing') {
-                        const pb = document.getElementById(`pb-${job_id}`);
+                    if (data.status === 'processing' || data.status === 'retrying') {
                         const pt = document.getElementById(`pt-${job_id}`);
-                        if (pb && pt) {
-                            pt.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-blue-400 mr-2 animate-ping"></span> ${data.progress || 'processing'}`;
-                            if (data.progress === 'transcribing') pb.style.width = '30%';
-                            else if (data.progress === 'extracting') pb.style.width = '65%';
-                            else if (data.progress === 'validating') pb.style.width = '90%';
-                        }
+                        if (pt) pt.textContent = data.progress || data.status;
                     } else {
                         clearInterval(pollingIntervals[job_id]);
                         delete pollingIntervals[job_id];
-                        fetchJobs(); // Refresh grid
+                        fetchJobs();
                     }
-                } catch (err) {
-                    console.error("Polling error", err);
-                }
-            }, 3000); // 3 seconds polling
+                } catch (err) { console.error("Polling error", err); }
+            }, 3000);
         }
 
         async function openModal(job_id) {
             const modal = document.getElementById('job-modal');
             const content = document.getElementById('modal-content');
-            const title = document.getElementById('modal-filename');
-            
-            content.innerHTML = '<div class="flex flex-col items-center justify-center h-64"><div class="w-12 h-12 border-4 border-blue-400/30 border-t-blue-500 rounded-full animate-spin mb-4"></div><p class="text-slate-400 font-medium animate-pulse">Retrieving pipeline data...</p></div>';
+            const tabs = document.getElementById('modal-tabs');
             modal.classList.remove('hidden');
-            
-            // Small delay to allow CSS transitions
-            setTimeout(() => modal.firstElementChild.classList.add('scale-100', 'opacity-100'), 10);
-            
+            tabs.classList.add('hidden');
+            content.innerHTML = `<p class="text-slate-400 text-center py-12">Loading meeting intelligence...</p>`;
             try {
-                const res = await fetch(`${API_BASE}/status/${job_id}`);
+                const res = await fetch(`${API_BASE}/status/${job_id}`, { credentials: 'same-origin' });
                 const data = await res.json();
-                title.innerText = data.filename;
-                
+                currentJobData = data;
+                const reviewBadge = data.user_edits ? 'User-Edited' : 'AI-Generated';
+                document.getElementById('modal-filename').textContent = data.filename;
+                document.getElementById('modal-meta').textContent = `Status: ${data.status} | Language: ${data.language || 'unknown'} | Duration: ${data.audio_duration_sec || 0}s | Source: ${reviewBadge}`;
                 if (data.status === 'completed') {
-                    let tasksHtml = data.tasks && data.tasks.length > 0 
-                        ? data.tasks.map(t => {
-                            const confColor = t.confidence > 0.8 ? 'text-emerald-400' : (t.confidence > 0.5 ? 'text-amber-400' : 'text-rose-400');
-                            return `
-                            <div class="bg-slate-800/80 p-5 rounded-xl border border-slate-700 hover:border-slate-500 transition-colors shadow-sm">
-                                <div class="flex justify-between items-start mb-3">
-                                    <span class="bg-indigo-900/80 text-indigo-300 text-xs px-3 py-1.5 rounded-full font-bold uppercase tracking-wider shadow-inner"><i class="fas fa-user-circle mr-1"></i> ${t.assignee}</span>
-                                    <span class="text-slate-400 text-sm font-medium bg-slate-900/50 px-3 py-1 rounded-full"><i class="far fa-calendar-alt mr-1.5 text-slate-500"></i> ${t.deadline}</span>
-                                </div>
-                                <p class="text-slate-200 text-[15px] leading-relaxed font-medium ml-1">${t.task}</p>
-                                <div class="mt-4 flex items-center justify-between border-t border-slate-700/50 pt-3">
-                                    <span class="text-xs text-slate-500 font-medium">Confidence Score</span>
-                                    <span class="text-sm font-bold ${confColor} bg-slate-900/50 px-2 py-0.5 rounded"> ${(t.confidence * 100).toFixed(0)}%</span>
-                                </div>
-                            </div>
-                        `}).join('') 
-                        : '<div class="flex flex-col items-center justify-center h-full text-slate-500"><i class="fas fa-search text-4xl mb-3 opacity-50"></i><p class="font-medium">No actionable tasks were extracted.</p></div>';
-                        
-                    content.innerHTML = `
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 h-full">
-                            <div class="flex flex-col h-[60vh]">
-                                <h3 class="text-lg font-bold mb-4 text-emerald-300 flex items-center bg-emerald-900/20 p-3 rounded-lg border border-emerald-500/20"><i class="fas fa-file-alt mr-2"></i> Full Transcript</h3>
-                                <div class="bg-slate-900/80 p-6 rounded-2xl flex-grow overflow-y-auto text-slate-300 leading-loose text-[15px] border border-slate-700 shadow-inner font-serif custom-scrollbar selection:bg-emerald-500/30">
-                                    ${data.transcript}
-                                </div>
-                            </div>
-                            <div class="flex flex-col h-[60vh]">
-                                <h3 class="text-lg font-bold mb-4 text-indigo-300 flex items-center bg-indigo-900/20 p-3 rounded-lg border border-indigo-500/20"><i class="fas fa-clipboard-list mr-2"></i> Extracted Action Items <span class="ml-2 bg-indigo-500 text-white text-xs px-2 py-0.5 rounded-full">${data.tasks ? data.tasks.length : 0}</span></h3>
-                                <div class="space-y-4 flex-grow overflow-y-auto pr-2 custom-scrollbar">
-                                    ${tasksHtml}
-                                </div>
-                            </div>
-                        </div>
-                    `;
+                    tabs.classList.remove('hidden');
+                    switchTab('summary');
                 } else if (data.status === 'failed') {
-                    content.innerHTML = `<div class="flex items-center justify-center h-full"><div class="bg-rose-900/20 border border-rose-500/50 text-rose-200 p-8 rounded-2xl max-w-lg text-center"><i class="fas fa-exclamation-triangle text-5xl text-rose-500 mb-4"></i><h3 class="text-2xl font-bold mb-2">Processing Failed</h3><p class="text-rose-300/80">${data.error || 'Unknown error occurred.'}</p></div></div>`;
+                    content.innerHTML = `<div class="bg-rose-900/30 border border-rose-500/40 p-6 rounded-xl text-rose-200">${escapeHtml(data.error || 'Processing failed.')}</div>`;
                 } else {
-                    content.innerHTML = `<div class="flex flex-col items-center justify-center h-64"><div class="w-16 h-16 border-4 border-blue-400/20 border-t-blue-500 rounded-full animate-spin mb-6"></div><p class="text-2xl text-slate-200 font-bold mb-2">Job is <span class="uppercase text-blue-400">${data.status}</span></p><p class="text-slate-400 font-medium px-4 py-1 bg-slate-800 rounded-full border border-slate-700">Current Phase: ${data.progress || 'Waiting in queue...'}</p></div>`;
+                    content.innerHTML = `<div class="text-center py-12 text-slate-300">Job is <strong>${escapeHtml(data.status)}</strong> (${escapeHtml(data.progress || 'queued')})</div>`;
                 }
             } catch (err) {
-                content.innerHTML = '<div class="text-rose-400 text-center py-10 font-bold"><i class="fas fa-bomb mr-2"></i> Failed to load job details.</div>';
+                content.innerHTML = `<p class="text-rose-400 text-center py-10">Failed to load job details.</p>`;
             }
         }
 
-        function closeModal() {
-            const modal = document.getElementById('job-modal');
-            modal.classList.add('hidden');
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            const btn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.getAttribute('onclick')?.includes(tab));
+            if (btn) btn.classList.add('active');
+            const c = document.getElementById('modal-content');
+            const d = currentJobData;
+            if (!d) return;
+
+            const edits = d.user_edits || {};
+            const summary = edits.summary || d.summary || {};
+            const minutes = edits.minutes || d.minutes || {};
+            const tasks = edits.tasks || d.tasks || [];
+            const decisions = edits.decisions || d.decisions || [];
+
+            if (tab === 'summary') {
+                const warningsHtml = (d.warnings && d.warnings.length)
+                    ? `<div class="bg-amber-900/50 border border-slate-700 p-3 rounded-xl text-xs text-amber-300"><strong>Warnings:</strong> ${d.warnings.map(escapeHtml).join(' | ')}</div>`
+                    : '';
+                c.innerHTML = `
+                    <div class="space-y-4">
+                        ${warningsHtml}
+                        <div class="bg-slate-900/70 p-4 rounded-xl border border-slate-700">
+                            <h3 class="text-sm font-bold text-blue-300 uppercase mb-2">Executive Summary (Editable)</h3>
+                            <textarea id="edit-exec-summary" rows="4" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-3 text-sm text-slate-200">${escapeHtml(summary.executive_summary || summary.overview || '')}</textarea>
+                            <div class="flex items-center gap-3 mt-2">
+                                <button onclick="saveSummaryEdit()" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 rounded-lg text-xs font-semibold">Save Summary Edits</button>
+                                <span id="summary-save-status" class="text-xs text-emerald-300"></span>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-slate-900/70 p-4 rounded-xl border border-slate-700">
+                                <h4 class="text-xs font-bold text-emerald-300 uppercase mb-2">Key Discussion Points</h4>
+                                <ul class="list-disc pl-5 text-sm text-slate-300 space-y-1">${(minutes.key_discussion_points || summary.main_discussion_points || []).map(p => `<li>${escapeHtml(p)}</li>`).join('') || '<li>None</li>'}</ul>
+                            </div>
+                            <div class="bg-slate-900/70 p-4 rounded-xl border border-slate-700">
+                                <h4 class="text-xs font-bold text-amber-300 uppercase mb-2">Unresolved Questions &amp; Follow-Ups</h4>
+                                <ul class="list-disc pl-5 text-sm text-slate-300 space-y-1">${(minutes.unresolved_matters || summary.unresolved_questions || []).map(p => `<li>${escapeHtml(p)}</li>`).join('') || '<li>None</li>'}</ul>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (tab === 'actions') {
+                const decHtml = decisions.map((dec, idx) => `
+                    <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-700 flex justify-between items-start gap-3">
+                        <div>
+                            <p class="text-sm font-medium text-slate-100">${escapeHtml(dec.decision)}</p>
+                            <p class="text-xs text-slate-400 mt-1">Maker: ${escapeHtml(dec.decision_maker || 'Unknown')} | Status: <strong>${escapeHtml(dec.status || 'pending_review')}</strong></p>
+                        </div>
+                        <div class="flex gap-1 shrink-0">
+                            <button onclick="setDecisionStatus(${idx}, 'approved')" class="px-2 py-1 text-xs bg-emerald-700 rounded">Approve</button>
+                            <button onclick="setDecisionStatus(${idx}, 'rejected')" class="px-2 py-1 text-xs bg-rose-700 rounded">Reject</button>
+                        </div>
+                    </div>
+                `).join('') || '<p class="text-xs text-slate-400">No explicit decisions extracted.</p>';
+
+                const taskHtml = tasks.map((t, idx) => `
+                    <div class="bg-slate-900/70 p-4 rounded-xl border border-slate-700 space-y-2">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                            <input id="t-assignee-${idx}" value="${escapeHtml(t.assignee)}" class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-slate-100" placeholder="Assignee">
+                            <input id="t-deadline-${idx}" value="${escapeHtml(t.deadline)}" class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-slate-100" placeholder="Deadline">
+                            <select id="t-status-${idx}" class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-slate-100">
+                                <option value="pending" ${t.status !== 'completed' ? 'selected' : ''}>pending</option>
+                                <option value="completed" ${t.status === 'completed' ? 'selected' : ''}>completed</option>
+                            </select>
+                        </div>
+                        <input id="t-desc-${idx}" value="${escapeHtml(t.task)}" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-sm text-slate-100">
+                        <p class="text-xs text-slate-400">Evidence: "${escapeHtml(t.evidence || 'N/A')}"</p>
+                    </div>
+                `).join('') || '<p class="text-xs text-slate-400">No action items extracted.</p>';
+
+                c.innerHTML = `
+                    <div class="space-y-5">
+                        <div><h3 class="text-sm font-bold text-indigo-300 uppercase mb-2">Decisions</h3><div class="space-y-2">${decHtml}</div></div>
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="text-sm font-bold text-emerald-300 uppercase">Action Items (Editable)</h3>
+                                <button onclick="saveTasksEdit(${tasks.length})" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-xs font-semibold">Save Action Item Edits</button>
+                            </div>
+                            <div class="space-y-3">${taskHtml}</div>
+                        </div>
+                    </div>
+                `;
+            } else if (tab === 'transcript') {
+                const segs = d.segments || [];
+                const segHtml = segs.length
+                    ? segs.map(s => `<div class="text-sm text-slate-300"><span class="text-xs font-mono text-blue-400 mr-2">[${Number(s.start).toFixed(1)}s - ${Number(s.end).toFixed(1)}s]</span>${escapeHtml(s.text)}</div>`).join('')
+                    : `<p class="text-sm text-slate-300 leading-relaxed">${escapeHtml(d.transcript || '')}</p>`;
+                c.innerHTML = `<div class="bg-slate-900/80 p-5 rounded-xl border border-slate-700 space-y-2">${segHtml}</div>`;
+            } else if (tab === 'ask') {
+                c.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="flex flex-col md:flex-row gap-2">
+                            <input id="ask-input" type="text" placeholder="Ask a question grounded in this meeting transcript..." class="flex-grow bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100">
+                            <button onclick="askQuestion()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-sm font-semibold">Ask</button>
+                        </div>
+                        <div id="ask-result" class="text-sm text-slate-300"></div>
+                    </div>
+                `;
+            } else if (tab === 'export') {
+                const jid = encodeURIComponent(d.job_id);
+                c.innerHTML = `
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <a href="${API_BASE}/meetings/${jid}/export/pdf" class="p-4 bg-slate-900/80 border border-slate-700 hover:border-rose-400 rounded-xl text-center font-semibold text-sm">Download PDF</a>
+                        <a href="${API_BASE}/meetings/${jid}/export/md" class="p-4 bg-slate-900/80 border border-slate-700 hover:border-blue-400 rounded-xl text-center font-semibold text-sm">Download Markdown</a>
+                        <a href="${API_BASE}/meetings/${jid}/export/csv" class="p-4 bg-slate-900/80 border border-slate-700 hover:border-emerald-400 rounded-xl text-center font-semibold text-sm">Download CSV (Tasks)</a>
+                        <a href="${API_BASE}/meetings/${jid}/export/json" class="p-4 bg-slate-900/80 border border-slate-700 hover:border-amber-400 rounded-xl text-center font-semibold text-sm">Download JSON</a>
+                    </div>
+                `;
+            }
         }
 
-        // Close modal on outside click
-        document.getElementById('job-modal').addEventListener('click', (e) => {
-            if (e.target.id === 'job-modal') closeModal();
-        });
+        async function saveSummaryEdit() {
+            const val = document.getElementById('edit-exec-summary').value;
+            const cur = (currentJobData.user_edits && currentJobData.user_edits.summary) || currentJobData.summary || {};
+            const updated = { ...cur, executive_summary: val };
+            const res = await fetch(`${API_BASE}/meetings/${currentJobData.job_id}/review`, {
+                method: 'PUT',
+                credentials: 'same-origin',
+                headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCsrfToken()},
+                body: JSON.stringify({ summary: updated })
+            });
+            if (res.status === 401) { handleUnauthorized(); return; }
+            const statusEl = document.getElementById('summary-save-status');
+            if (res.ok) {
+                const j = await res.json();
+                currentJobData.user_edits = j.user_edits;
+                if (statusEl) statusEl.textContent = 'Summary saved.';
+            } else if (statusEl) {
+                statusEl.textContent = 'Save failed.';
+            }
+        }
 
-        // Initial load
-        fetchJobs();
-        // Periodically refresh the list in case of external uploads
-        setInterval(fetchJobs, 10000);
+        async function setDecisionStatus(idx, status) {
+            const cur = (currentJobData.user_edits && currentJobData.user_edits.decisions) || currentJobData.decisions || [];
+            const next = cur.map((d, i) => i === idx ? { ...d, status } : d);
+            const res = await fetch(`${API_BASE}/meetings/${currentJobData.job_id}/review`, {
+                method: 'PUT',
+                credentials: 'same-origin',
+                headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCsrfToken()},
+                body: JSON.stringify({ decisions: next })
+            });
+            if (res.ok) { const j = await res.json(); currentJobData.user_edits = j.user_edits; switchTab('actions'); }
+        }
+
+        async function saveTasksEdit(count) {
+            const cur = (currentJobData.user_edits && currentJobData.user_edits.tasks) || currentJobData.tasks || [];
+            const next = cur.map((t, i) => ({
+                ...t,
+                assignee: document.getElementById(`t-assignee-${i}`).value,
+                deadline: document.getElementById(`t-deadline-${i}`).value,
+                status: document.getElementById(`t-status-${i}`).value,
+                task: document.getElementById(`t-desc-${i}`).value,
+            }));
+            const res = await fetch(`${API_BASE}/meetings/${currentJobData.job_id}/review`, {
+                method: 'PUT',
+                credentials: 'same-origin',
+                headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCsrfToken()},
+                body: JSON.stringify({ tasks: next })
+            });
+            if (res.ok) { const j = await res.json(); currentJobData.user_edits = j.user_edits; alert('Action items saved.'); }
+        }
+
+        async function askQuestion() {
+            const q = document.getElementById('ask-input').value.trim();
+            if (!q) return;
+            const out = document.getElementById('ask-result');
+            out.textContent = 'Searching meeting transcript and generating grounded answer...';
+            const res = await fetch(`${API_BASE}/meetings/${currentJobData.job_id}/ask`, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCsrfToken()},
+                body: JSON.stringify({ question: q, output_language: document.getElementById('output-lang').value || null })
+            });
+            const data = await res.json();
+            if (!res.ok) { out.textContent = data.detail || 'Q&A failed.'; return; }
+            const cites = (data.citations || []).map(c => `<div class="text-xs text-slate-400 bg-slate-900 p-2 rounded border border-slate-800">[${Number(c.start_sec).toFixed(1)}s - ${Number(c.end_sec).toFixed(1)}s] ${escapeHtml(c.excerpt)}</div>`).join('');
+            out.innerHTML = `<div class="bg-slate-900/80 p-4 rounded-xl border border-indigo-500/30 space-y-3"><p class="text-slate-100">${escapeHtml(data.answer)}</p><div class="space-y-1">${cites}</div></div>`;
+        }
+
+        function closeModal() { document.getElementById('job-modal').classList.add('hidden'); }
+        document.getElementById('job-modal').addEventListener('click', e => { if (e.target.id === 'job-modal') closeModal(); });
+
+        function showAuthError(msg) {
+            const el = document.getElementById('auth-error');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        function handleUnauthorized() {
+            document.getElementById('workspace-panel').classList.add('hidden');
+            document.getElementById('auth-panel').classList.remove('hidden');
+            document.getElementById('auth-user-bar').classList.add('hidden');
+            document.getElementById('jobs-table-body').innerHTML = '';
+        }
+
+        function enterWorkspace(user) {
+            document.getElementById('auth-panel').classList.add('hidden');
+            document.getElementById('workspace-panel').classList.remove('hidden');
+            document.getElementById('auth-error').classList.add('hidden');
+            const bar = document.getElementById('auth-user-bar');
+            const label = document.getElementById('auth-username-label');
+            const logoutBtn = document.getElementById('logout-btn');
+            bar.classList.remove('hidden');
+            if (user.single_user_mode) {
+                label.textContent = 'Single-User Local Mode';
+                logoutBtn.classList.add('hidden');
+            } else {
+                label.textContent = `User: ${user.username}`;
+                logoutBtn.classList.remove('hidden');
+            }
+            fetchJobs();
+        }
+
+        async function initAuthState() {
+            try {
+                const res = await fetch(`${API_BASE}/auth/me`, { credentials: 'same-origin' });
+                if (res.ok) {
+                    enterWorkspace(await res.json());
+                } else {
+                    handleUnauthorized();
+                }
+            } catch (err) {
+                handleUnauthorized();
+            }
+        }
+
+        async function handleLogin() {
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+            const res = await fetch(`${API_BASE}/auth/login`, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ username, password })
+            });
+            const data = await res.json();
+            if (!res.ok) { showAuthError(data.detail || 'Login failed.'); return; }
+            enterWorkspace(data.user);
+        }
+
+        async function handleRegister() {
+            const username = document.getElementById('reg-username').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const res = await fetch(`${API_BASE}/auth/register`, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ username, email, password })
+            });
+            const data = await res.json();
+            if (!res.ok) { showAuthError(data.detail || 'Registration failed.'); return; }
+            enterWorkspace(data.user);
+        }
+
+        async function handleLogout() {
+            await fetch(`${API_BASE}/auth/logout`, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {'X-CSRF-Token': getCsrfToken()}
+            });
+            handleUnauthorized();
+        }
+
+        initAuthState();
+        setInterval(() => {
+            if (!document.getElementById('workspace-panel').classList.contains('hidden')) {
+                fetchJobs();
+            }
+        }, 10000);
     </script>
+    </div>
 </body>
 </html>
