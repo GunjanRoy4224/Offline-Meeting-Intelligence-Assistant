@@ -91,7 +91,8 @@ OLLAMA_TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", 120))
 API_HOST = os.getenv("API_HOST", "127.0.0.1")
 API_PORT = int(os.getenv("API_PORT", 8000))
 API_RELOAD = os.getenv("API_RELOAD", "False").lower() == "true"
-API_WORKERS = int(os.getenv("API_WORKERS", 4))
+# Single-worker local configuration (in-memory rate limiter is per process)
+API_WORKERS = int(os.getenv("API_WORKERS", 1))
 CORS_ORIGINS = [
     origin.strip()
     for origin in os.getenv("CORS_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000").split(",")
@@ -101,12 +102,13 @@ ALLOW_LOCAL_SYNC_FALLBACK = os.getenv("ALLOW_LOCAL_SYNC_FALLBACK", "False").lowe
 RETAIN_AUDIO_ON_FAILURE = os.getenv("RETAIN_AUDIO_ON_FAILURE", "False").lower() == "true"
 STALE_JOB_MINUTES = int(os.getenv("STALE_JOB_MINUTES", 30))
 
-API_TITLE = "Audio Intelligence Pipeline"
+API_TITLE = "Offline Meeting Intelligence Assistant"
 API_DESCRIPTION = """
-Asynchronous audio processing pipeline for:
-- Converting speech to text (Faster-Whisper)
-- Extracting tasks and action items (Local Ollama LLM)
-- Validating structured output (Pydantic)
+Local-first meeting transcription and intelligence assistant for:
+- Timestamped speech-to-text transcription (Faster-Whisper)
+- Executive summaries, minutes, decisions, and action items (local Ollama by default)
+- Grounded per-meeting Q&A (SQLite FTS5 + Ollama)
+- Multi-user authentication, ownership isolation, and PDF/MD/CSV/JSON exports
 """
 API_VERSION = "1.0.0"
 

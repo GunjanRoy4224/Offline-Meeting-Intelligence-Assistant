@@ -1,6 +1,6 @@
 # Testing & Verification Guide — Offline Meeting Intelligence Assistant
 
-**Branch:** `feature/meeting-intelligence-upgrade`  
+**Branch:** `main`  
 **Test Command:** `.\.venv\Scripts\python.exe -m pytest -v tests/`  
 **Latest Verified Result:** **61 / 61 passed** (`32.80s`)
 

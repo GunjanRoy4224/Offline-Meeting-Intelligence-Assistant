@@ -33,7 +33,7 @@
 ---
 
 ## 3. Baseline vs. Upgraded Comparison
-| Dimension | Baseline (`71361a9`) | Upgraded (`feature/meeting-intelligence-upgrade`) |
+| Dimension | Baseline (`71361a9`) | Released (`main`) |
 |---|---|---|
 | Automated Tests | `9` (validation only) | `61` (API, storage/WAL/FTS5, validation, intelligence, offline UI/PDF, security) |
 | Redis-Down Upload Behavior | Returned HTTP `202`, job stuck in `queued` | Returns HTTP `503`, marks `failed`, deletes temp file |
